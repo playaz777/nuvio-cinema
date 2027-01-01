@@ -118,6 +118,12 @@ fun truthy(value: String?): Boolean {
         value.equals("yes", ignoreCase = true)
 }
 
+// Public GitHub repository (owner/name) with this fork's own releases. Empty turns the updater off; never the official one.
+val updateRepository = (providers.gradleProperty("NUVIO_UPDATE_REPOSITORY").orNull
+    ?: localProperties.getProperty("NUVIO_UPDATE_REPOSITORY", "")).trim()
+require(updateRepository.isEmpty() || updateRepository.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))) {
+    "NUVIO_UPDATE_REPOSITORY must look like owner/repository"
+}
 // Chromecast with Google TV 4K runs a 32-bit userspace; add ABIs with -PnuvioAbis=armeabi-v7a,arm64-v8a
 val targetAbis = (providers.gradleProperty("nuvioAbis").orNull ?: "armeabi-v7a").split(',').map(String::trim)
 val buildingAppBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
@@ -148,8 +154,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1091
-        versionName = "1.2.0-cinema.1"
+        versionCode = 1092
+        versionName = "1.2.0-cinema.2"
 
         buildConfigField("String", "PARENTAL_GUIDE_API_URL", "\"${localProperties.getProperty("PARENTAL_GUIDE_API_URL", "")}\"")
         buildConfigField("String", "INTRODB_API_URL", "\"${localProperties.getProperty("INTRODB_API_URL", "")}\"")
@@ -188,8 +194,8 @@ android {
         buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
 
         // In-app updater (GitHub Releases)
-        buildConfigField("String", "GITHUB_OWNER", "\"NuvioMedia\"")
-        buildConfigField("String", "GITHUB_REPO", "\"NuvioTV\"")
+        buildConfigField("String", "GITHUB_OWNER", "\"${updateRepository.substringBefore('/')}\"")
+        buildConfigField("String", "GITHUB_REPO", "\"${updateRepository.substringAfter('/', "")}\"")
     }
 
     flavorDimensions += "distribution"
@@ -197,7 +203,7 @@ android {
         create("full") {
             dimension = "distribution"
             buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "true")
-            buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", updateRepository.isNotEmpty().toString())
             buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_EXTERNAL_TRAILERS_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "true")

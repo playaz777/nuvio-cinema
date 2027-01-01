@@ -68,7 +68,12 @@ internal object VersionUtils {
         )
     }
 
-    fun isPrerelease(raw: String?): Boolean = parse(raw)?.prerelease?.isNotEmpty() == true
+    fun isPrerelease(raw: String?): Boolean = parse(raw)?.let(::isPrerelease) == true
+
+    /** This fork's releases are numbered 1.2.0-cinema.N; that suffix is a build number, not a beta marker. */
+    fun isPrerelease(version: SemanticVersion): Boolean =
+        version.prerelease.isNotEmpty() &&
+            !(version.prerelease.size == 2 && version.prerelease[0] == "cinema" && version.prerelease[1].all(Char::isDigit))
 
     fun isRemoteNewer(remote: String?, local: String?): Boolean {
         val remoteVersion = parse(remote) ?: return false

@@ -39,4 +39,12 @@ class VersionUtilsTest {
     fun `current beta naming is recognized as prerelease`() {
         assertTrue(VersionUtils.isPrerelease("0.8.12-beta"))
     }
+
+    @Test
+    fun `cinema build numbers are ordered stable releases`() {
+        assertFalse(VersionUtils.isPrerelease("1.2.0-cinema.2"))
+        assertTrue(VersionUtils.isPrerelease("1.2.0-cinema.2.beta"))
+        assertTrue(VersionUtils.isRemoteNewer("1.2.0-cinema.10", "1.2.0-cinema.2"))
+        assertFalse(VersionUtils.isRemoteNewer("1.2.0-cinema.2", "1.2.0-cinema.2"))
+    }
 }

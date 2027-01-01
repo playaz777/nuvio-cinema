@@ -9,6 +9,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.nuvio.tv.BuildConfig
+import com.nuvio.tv.core.build.AppFeaturePolicy
 import com.nuvio.tv.core.util.hasPendingJob
 import com.nuvio.tv.core.util.scheduleSafely
 import dagger.hilt.EntryPoint
@@ -49,6 +50,11 @@ class UpdateJobService : JobService() {
     private var jobScope: CoroutineScope? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
+        // Jobs persisted by an older build must not run without this fork's own release feed.
+        if (!AppFeaturePolicy.inAppUpdatesEnabled) {
+            cancelAll(applicationContext)
+            return false
+        }
         val entryPoint = EntryPointAccessors.fromApplication(applicationContext, UpdateJobEntryPoint::class.java)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         jobScope = scope
@@ -133,6 +139,11 @@ class UpdateJobService : JobService() {
 
         fun cancelPeriodicCheck(context: Context) {
             context.jobScheduler().cancel(JOB_ID_CHECK)
+        }
+
+        fun cancelAll(context: Context) {
+            val scheduler = context.jobScheduler()
+            listOf(JOB_ID_CHECK, JOB_ID_CHECK_NOW, JOB_ID_INSTALL).forEach(scheduler::cancel)
         }
 
         fun scheduleIdleInstall(context: Context) {
