@@ -9,14 +9,43 @@ on:
     branches: ["release-check"]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  release:
+  # Tests run in parallel with the build. Nothing is published unless all of them pass.
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: home
+            tests: --tests com.nuvio.tv.ui.screens.home.* --tests com.nuvio.tv.ui.cinema.* --tests com.nuvio.tv.updater.*
+          - name: player
+            tests: --tests com.nuvio.tv.ui.screens.player.* --tests com.nuvio.tv.core.player.*
+    name: test (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Test
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          set -f
+          printf 'DOVI_NATIVE_ENABLED=true\nDOVI_EXTRACTOR_HOOK_READY=true\nDOVI_ENABLE_REAL_LINK=true\nsdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          ./gradlew --no-daemon --console=plain :app:testFullReleaseUnitTest $TESTS
+
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -50,12 +79,8 @@ jobs:
             echo "NUVIO_UPDATE_REPOSITORY=$GITHUB_REPOSITORY"
           } >> local.properties
 
-      - name: Test and build
-        run: |
-          ./gradlew --no-daemon --console=plain :app:testFullReleaseUnitTest \
-            --tests 'com.nuvio.tv.ui.cinema.*' --tests 'com.nuvio.tv.updater.*' \
-            --tests 'com.nuvio.tv.ui.screens.home.*' --tests 'com.nuvio.tv.ui.screens.player.*' \
-            --tests 'com.nuvio.tv.core.player.*' :app:assembleFullRelease
+      - name: Build
+        run: ./gradlew --no-daemon --console=plain :app:assembleFullRelease
 
       - name: Check the signature
         run: |
@@ -64,15 +89,37 @@ jobs:
           test "$signer" = 41f1d0f2330cd2f89734532434e62d048661cc1e5dca853a32a44d941f64c0c4 || { echo "Signed with the wrong key: $signer"; exit 1; }
           mkdir out && cp "$apk" "out/NuvioCinema-${GITHUB_REF_NAME#v}-armeabi-v7a.apk"
 
-      - name: Publish
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref_type == 'tag'
+        with:
+          name: apk
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/signing" local.properties
+
+  publish:
+    needs: [test, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk
+          path: out
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes="docs/releases/${GITHUB_REF_NAME#v}.md"
           gh release create "$GITHUB_REF_NAME" out/*.apk --repo "$GITHUB_REPOSITORY" \
             --title "Nuvio Cinema ${GITHUB_REF_NAME#v}" --notes-file "$notes" --verify-tag --latest
-
-      - name: Remove the signing key
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/signing" local.properties
