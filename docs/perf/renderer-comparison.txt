@@ -1,0 +1,27 @@
+compose #1 frames=534 motion_intervals=533 missed_vsyncs=36 (6.3% of slots) late_frames=22 p90=16.7 p99=50.0 max=50.1 ms
+Total frames rendered: 534;Janky frames: 9 (1.69%);50th percentile: 23ms;90th percentile: 24ms;99th percentile: 26ms;Number Slow UI thread: 0;
+mWakefulness=Awake  TOTAL PSS: 49878 TOTAL RSS: 109368 TOTAL SWAP PSS: 517 
+canvas #1 frames=571 motion_intervals=570 missed_vsyncs=1 (0.2% of slots) late_frames=1 p90=16.7 p99=16.7 max=33.4 ms
+Total frames rendered: 571;Janky frames: 1 (0.18%);50th percentile: 22ms;90th percentile: 23ms;99th percentile: 23ms;Number Slow UI thread: 0;
+mWakefulness=Awake  TOTAL PSS: 60001 TOTAL RSS: 117896 TOTAL SWAP PSS: 603 
+gles #1 frames=570 motion_intervals=569 missed_vsyncs=0 (0.0% of slots) late_frames=0 p90=16.7 p99=16.7 max=16.7 ms
+Total frames rendered: 0;Janky frames: 0 (0.00%);50th percentile: 4950ms;90th percentile: 4950ms;99th percentile: 4950ms;Number Slow UI thread: 0;
+mWakefulness=Awake  TOTAL PSS: 83729 TOTAL RSS: 142124 TOTAL SWAP PSS: 599 
+canvas #2 frames=571 motion_intervals=570 missed_vsyncs=1 (0.2% of slots) late_frames=1 p90=16.7 p99=16.7 max=33.4 ms
+Total frames rendered: 571;Janky frames: 1 (0.18%);50th percentile: 22ms;90th percentile: 23ms;99th percentile: 23ms;Number Slow UI thread: 0;
+mWakefulness=Awake  TOTAL PSS: 59851 TOTAL RSS: 117792 TOTAL SWAP PSS: 604 
+gles #2 frames=572 motion_intervals=571 missed_vsyncs=0 (0.0% of slots) late_frames=0 p90=16.7 p99=16.7 max=16.7 ms
+Total frames rendered: 0;Janky frames: 0 (0.00%);50th percentile: 4950ms;90th percentile: 4950ms;99th percentile: 4950ms;Number Slow UI thread: 0;
+mWakefulness=Awake  TOTAL PSS: 84408 TOTAL RSS: 142904 TOTAL SWAP PSS: 599 
+compose #2 frames=532 motion_intervals=531 missed_vsyncs=35 (6.2% of slots) late_frames=22 p90=16.7 p99=50.0 max=50.1 ms
+Total frames rendered: 532;Janky frames: 8 (1.50%);50th percentile: 23ms;90th percentile: 24ms;99th percentile: 27ms;Number Slow UI thread: 0;
+mWakefulness=Awake  TOTAL PSS: 49833 TOTAL RSS: 109100 TOTAL SWAP PSS: 517 
+gles #3 frames=571 motion_intervals=570 missed_vsyncs=0 (0.0% of slots) late_frames=0 p90=16.7 p99=16.7 max=16.7 ms
+Total frames rendered: 0;Janky frames: 0 (0.00%);50th percentile: 4950ms;90th percentile: 4950ms;99th percentile: 4950ms;Number Slow UI thread: 0;
+mWakefulness=Awake  TOTAL PSS: 84253 TOTAL RSS: 142748 TOTAL SWAP PSS: 598 
+compose #3 frames=532 motion_intervals=531 missed_vsyncs=38 (6.7% of slots) late_frames=22 p90=16.7 p99=50.0 max=66.7 ms
+Total frames rendered: 532;Janky frames: 9 (1.69%);50th percentile: 22ms;90th percentile: 22ms;99th percentile: 23ms;Number Slow UI thread: 0;
+mWakefulness=Awake  TOTAL PSS: 49541 TOTAL RSS: 108772 TOTAL SWAP PSS: 517 
+canvas #3 frames=572 motion_intervals=571 missed_vsyncs=1 (0.2% of slots) late_frames=1 p90=16.7 p99=16.7 max=33.4 ms
+Total frames rendered: 572;Janky frames: 1 (0.17%);50th percentile: 22ms;90th percentile: 23ms;99th percentile: 23ms;Number Slow UI thread: 0;
+mWakefulness=Awake  TOTAL PSS: 59823 TOTAL RSS: 117812 TOTAL SWAP PSS: 603 

@@ -64,3 +64,16 @@ AGENTS.md
 /PR.md
 docs/
 status-page/
+
+# Nuvio Cinema fork
+!CLAUDE.md
+!AGENTS.md
+!docs/
+!docs/perf/
+!docs/perf/**
+!docs/PERFORMANCE_REPORT.md
+!scripts/perf/
+!scripts/perf/**
+!docs/FORK_NOTES.md
+!docs/STATUS.md
+!docs/HANDOFF.md

@@ -8,6 +8,7 @@ package com.nuvio.tv.ui.screens.home
 
 import com.nuvio.tv.ui.theme.NuvioTheme
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.background
@@ -64,6 +65,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.nuvio.tv.R
+import com.nuvio.tv.ui.cinema.CinemaHomeRows
+import com.nuvio.tv.ui.cinema.CinemaRowsHost
+import com.nuvio.tv.ui.cinema.CinemaRowsStyle
 import androidx.tv.material3.Border
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
@@ -1158,83 +1162,203 @@ fun ModernHomeContent(
             val stableOnItemFocus = remember(onItemFocus) { { item: MetaPreview -> onItemFocus(item) } }
             val stableOnPreloadAdjacentItem = remember(onPreloadAdjacentItem) { { item: MetaPreview -> onPreloadAdjacentItem(item) } }
 
-            ModernHomeRowsList(
-                carouselRows = carouselRows,
-                verticalRowListState = verticalRowListState,
-                focusedItemByRow = stableFocusedItemByRow,
-                rowListStates = stableRowListStates,
-                loadMoreRequestedTotals = stableLoadMoreRequestedTotals,
-                focusState = focusState,
-                activeRowKey = activeRowKey,
-                activeItemIndex = activeItemIndex,
-                isFastScrolling = isFastScrolling,
-                onFastScrollingChanged = onFastScrollingChangedLambda,
-                contentFocusRequester = contentFocusRequester,
-                rowsViewportHeight = rowsViewportHeight,
-                catalogBottomPadding = NuvioTheme.spacing.none,
-                verticalRowBringIntoViewSpec = verticalRowBringIntoViewSpec,
-                onRowItemFocusedInternal = onRowItemFocusedInternalLambda,
-                onNavigateToDetail = onNavigateToDetail,
-                onNavigateToFolderDetail = onNavigateToFolderDetail,
-                onLoadMoreCatalog = onLoadMoreCatalog,
-                onContinueWatchingClick = onContinueWatchingClick,
-                onContinueWatchingOptions = onContinueWatchingOptionsLambda,
-                onRequestLazyCatalogLoad = stableOnRequestLazyCatalogLoad,
-                onBackdropInteraction = onBackdropInteractionLambda,
-                onItemFocus = stableOnItemFocus,
-                onPreloadAdjacentItem = stableOnPreloadAdjacentItem,
-                onExpandedCatalogFocusKeyChange = onExpandedCatalogFocusKeyChangeLambda,
-                isCatalogItemWatched = isCatalogItemWatched,
-                onCatalogItemLongPress = onCatalogItemLongPress,
-                enrichedCardArtStore = enrichedCardArtStore,
-                targetFocusStore = targetFocusStore,
-                onRapidHorizontalNavChange = onRapidHorizontalNavChangeLambda,
-                trailerPreviewUrls = stableTrailerPreviewUrls,
-                trailerPreviewAudioUrls = stableTrailerPreviewAudioUrls,
-                useLandscapePosters = useLandscapePosters,
-                alwaysShowLandscapeClearlogo = alwaysShowLandscapeClearlogo,
-                showLabels = uiState.posterLabelsEnabled,
-                posterCardCornerRadius = posterCardCornerRadius,
-                focusedPosterBackdropTrailerMuted = uiState.focusedPosterBackdropTrailerMuted,
-                effectiveExpandEnabled = effectiveExpandEnabled,
-                effectiveAutoplayEnabled = effectiveAutoplayEnabled,
-                trailerPlaybackTarget = trailerPlaybackTarget,
-                expandedCatalogFocusKey = expandedCatalogFocusKey,
-                expandedTrailerPreviewUrl = stableExpandedTrailerPreviewUrl,
-                expandedTrailerPreviewAudioUrl = stableExpandedTrailerPreviewAudioUrl,
-                portraitCatalogCardWidth = portraitCatalogCardWidth,
-                portraitCatalogCardHeight = portraitCatalogCardHeight,
-                landscapeCatalogCardWidth = landscapeCatalogCardWidth,
-                landscapeCatalogCardHeight = landscapeCatalogCardHeight,
-                continueWatchingCardWidth = continueWatchingCardWidth,
-                continueWatchingCardHeight = continueWatchingCardHeight,
-                blurUnwatchedEpisodes = uiState.blurUnwatchedEpisodes,
-                useEpisodeThumbnails = uiState.useEpisodeThumbnailsInCw,
-                continueWatchingCardStyle = continueWatchingStyle,
-                continueWatchingCornerRadius = uiState.posterCardCornerRadiusDp.dp,
-                pendingRowFocusKey = pendingRowFocusKey,
-                pendingRowFocusIndex = pendingRowFocusIndex,
-                pendingRowFocusNonce = pendingRowFocusNonce,
-                onPendingRowFocusCleared = onPendingRowFocusClearedLambda,
-                onActiveRowKeyChange = onActiveRowKeyChangeLambda,
-                onActiveItemIndexChange = onActiveItemIndexChangeLambda,
-                lastHeroNavigationAtMs = lastHeroNavigationAtMs,
-                onLastHeroNavigationAtMsChange = onLastHeroNavigationAtMsChangeLambda,
-                onHeroFocusSettleDelayChange = onHeroFocusSettleDelayChangeLambda,
-                lastFocusedContinueWatchingIndex = lastFocusedContinueWatchingIndex,
-                onLastFocusedContinueWatchingIndexChange = onLastFocusedContinueWatchingIndexChangeLambda,
-                focusedCatalogSelection = focusedCatalogSelection,
-                onFocusedCatalogSelectionChange = onFocusedCatalogSelectionChangeLambda,
-                focusedHeroMediaNonce = focusedHeroMediaNonce,
-                onFocusedHeroMediaNonceChange = onFocusedHeroMediaNonceChangeLambda,
-                onExpansionInteractionNonceChange = onExpansionInteractionNonceChangeLambda,
-                blockLeftOnFirstExpandedItem = blockLeftOnFirstExpandedItem,
-                isVerticalRowsScrollingState = isVerticalRowsScrollingState,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .then(if (artworkSpec == null) Modifier else Modifier.clipBesideSidebar(artworkStartInset))
-                    .onFocusChanged { contentHasFocus.value = it.hasFocus }
-            )
+            val rowsModifier = Modifier
+                .align(Alignment.BottomStart)
+                .then(if (artworkSpec == null) Modifier else Modifier.clipBesideSidebar(artworkStartInset))
+                .onFocusChanged { contentHasFocus.value = it.hasFocus }
+            // The Cinema renderer draws every standard layout. Trailers playing inside a card, the wide
+            // Continue Watching card and right-to-left layouts still use the upstream lazy lists.
+            val useCinemaRows = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                !isRtl &&
+                continueWatchingStyle != ContinueWatchingCardStyle.WIDE &&
+                !(effectiveAutoplayEnabled && trailerPlaybackTarget == FocusedPosterTrailerPlaybackTarget.EXPANDED_CARD)
+            if (useCinemaRows && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val cinemaStyle = CinemaRowsStyle(
+                    landscapePosters = useLandscapePosters,
+                    alwaysShowLandscapeLogo = alwaysShowLandscapeClearlogo,
+                    showLabels = uiState.posterLabelsEnabled,
+                    cornerRadius = posterCardCornerRadius,
+                    portraitWidth = portraitCatalogCardWidth,
+                    portraitHeight = portraitCatalogCardHeight,
+                    landscapeWidth = landscapeCatalogCardWidth,
+                    landscapeHeight = landscapeCatalogCardHeight,
+                    continueWatchingWidth = continueWatchingCardWidth,
+                    continueWatchingHeight = continueWatchingCardHeight,
+                    continueWatchingStyle = continueWatchingStyle,
+                    blurUnwatchedEpisodes = uiState.blurUnwatchedEpisodes,
+                    episodeThumbnails = uiState.useEpisodeThumbnailsInCw
+                )
+                val cinemaHost = remember(
+                    onContinueWatchingClick, onNavigateToDetail, onNavigateToFolderDetail,
+                    onCatalogItemLongPress, onLoadMoreCatalog, stableOnItemFocus, stableOnPreloadAdjacentItem,
+                    stableOnRequestLazyCatalogLoad
+                ) {
+                    object : CinemaRowsHost {
+                        private fun isContinueWatching(row: HeroCarouselRow) =
+                            row.key == MODERN_CONTINUE_WATCHING_ROW_KEY || row.key == MODERN_UPCOMING_ROW_KEY
+
+                        override fun onFocusStep(row: HeroCarouselRow, index: Int) {
+                            focusedItemByRow[row.key] = index
+                            // Compose state is left alone until focus rests, so a held key recomposes nothing.
+                            focusHolder.activeRowKey = row.key
+                            focusHolder.activeItemIndex = index
+                            if (isContinueWatching(row)) lastFocusedContinueWatchingIndex.intValue = index
+                        }
+
+                        override fun onFocusSettled(row: HeroCarouselRow, index: Int) {
+                            val continueWatching = isContinueWatching(row)
+                            Snapshot.withMutableSnapshot {
+                                lastHeroNavigationAtMs.longValue = System.currentTimeMillis()
+                                if (activeRowKey.value != row.key) onActiveRowKeyChangeLambda(row.key)
+                                activeItemIndex.intValue = index
+                            }
+                            onRowItemFocusedInternalLambda(row.key, index, continueWatching)
+                            val item = row.items.list.getOrNull(index) ?: return
+                            if (continueWatching) {
+                                focusedCatalogSelection.value = null
+                                return
+                            }
+                            item.metaPreview?.let(stableOnItemFocus)
+                            row.items.list.getOrNull(index + 1)?.metaPreview?.let(stableOnPreloadAdjacentItem)
+                            val payload = item.payload
+                            val focusKey = when (payload) {
+                                is ModernPayload.Catalog -> payload.focusKey.takeUnless { payload.itemId.startsWith("__placeholder_") }
+                                is ModernPayload.CollectionFolder -> payload.focusKey
+                                is ModernPayload.ContinueWatching -> null
+                            } ?: return
+                            val selection = FocusedCatalogSelection(focusKey, payload)
+                            if (focusedCatalogSelection.value != selection || payload is ModernPayload.CollectionFolder) {
+                                focusedCatalogSelection.value = selection
+                                if (payload is ModernPayload.CollectionFolder) focusedHeroMediaNonce.intValue++
+                            }
+                        }
+
+                        override fun onClick(row: HeroCarouselRow, item: ModernCarouselItem) {
+                            when (val payload = item.payload) {
+                                is ModernPayload.ContinueWatching -> onContinueWatchingClick(payload.item)
+                                is ModernPayload.Catalog -> if (!payload.itemId.startsWith("__placeholder_")) {
+                                    onNavigateToDetail(payload.itemId, payload.itemType, payload.addonBaseUrl)
+                                }
+                                is ModernPayload.CollectionFolder ->
+                                    onNavigateToFolderDetail(payload.collectionId, payload.folderId)
+                            }
+                        }
+
+                        override fun onLongPress(row: HeroCarouselRow, item: ModernCarouselItem) {
+                            when (val payload = item.payload) {
+                                is ModernPayload.ContinueWatching -> optionsItem.value = payload.item
+                                is ModernPayload.Catalog ->
+                                    item.metaPreview?.let { onCatalogItemLongPress(it, payload.addonBaseUrl) }
+                                is ModernPayload.CollectionFolder -> Unit
+                            }
+                        }
+
+                        override fun onLoadMore(row: HeroCarouselRow) {
+                            onLoadMoreCatalog(row.catalogId ?: return, row.addonId ?: return, row.apiType ?: return)
+                        }
+
+                        override fun onRequestCatalog(catalogKey: String) = stableOnRequestLazyCatalogLoad(catalogKey)
+
+                        override fun onInteraction() {
+                            if (expandedCatalogFocusKey.value != null) expandedCatalogFocusKey.value = null
+                        }
+
+                        override fun enrichedArt(itemId: String) = enrichedCardArtStore.currentArt(itemId)
+                    }
+                }
+                CinemaHomeRows(
+                    rows = carouselRows.list,
+                    style = cinemaStyle,
+                    host = cinemaHost,
+                    initialRowKey = { activeRowKey.value ?: focusState.focusedRowKey },
+                    focusedIndexFor = { key -> focusedItemByRow[key] ?: 0 },
+                    pendingRowKey = pendingRowFocusKey,
+                    pendingIndex = pendingRowFocusIndex,
+                    pendingNonce = pendingRowFocusNonce,
+                    onPendingConsumed = onPendingRowFocusClearedLambda,
+                    expandedFocusKey = expandedCatalogFocusKey,
+                    isWatched = isCatalogItemWatched,
+                    contentFocusRequester = contentFocusRequester,
+                    viewportHeight = rowsViewportHeight,
+                    scrollToTopTrigger = scrollToTopTrigger,
+                    modifier = rowsModifier
+                )
+            } else {
+                ModernHomeRowsList(
+                    carouselRows = carouselRows,
+                    verticalRowListState = verticalRowListState,
+                    focusedItemByRow = stableFocusedItemByRow,
+                    rowListStates = stableRowListStates,
+                    loadMoreRequestedTotals = stableLoadMoreRequestedTotals,
+                    focusState = focusState,
+                    activeRowKey = activeRowKey,
+                    activeItemIndex = activeItemIndex,
+                    isFastScrolling = isFastScrolling,
+                    onFastScrollingChanged = onFastScrollingChangedLambda,
+                    contentFocusRequester = contentFocusRequester,
+                    rowsViewportHeight = rowsViewportHeight,
+                    catalogBottomPadding = NuvioTheme.spacing.none,
+                    verticalRowBringIntoViewSpec = verticalRowBringIntoViewSpec,
+                    onRowItemFocusedInternal = onRowItemFocusedInternalLambda,
+                    onNavigateToDetail = onNavigateToDetail,
+                    onNavigateToFolderDetail = onNavigateToFolderDetail,
+                    onLoadMoreCatalog = onLoadMoreCatalog,
+                    onContinueWatchingClick = onContinueWatchingClick,
+                    onContinueWatchingOptions = onContinueWatchingOptionsLambda,
+                    onRequestLazyCatalogLoad = stableOnRequestLazyCatalogLoad,
+                    onBackdropInteraction = onBackdropInteractionLambda,
+                    onItemFocus = stableOnItemFocus,
+                    onPreloadAdjacentItem = stableOnPreloadAdjacentItem,
+                    onExpandedCatalogFocusKeyChange = onExpandedCatalogFocusKeyChangeLambda,
+                    isCatalogItemWatched = isCatalogItemWatched,
+                    onCatalogItemLongPress = onCatalogItemLongPress,
+                    enrichedCardArtStore = enrichedCardArtStore,
+                    targetFocusStore = targetFocusStore,
+                    onRapidHorizontalNavChange = onRapidHorizontalNavChangeLambda,
+                    trailerPreviewUrls = stableTrailerPreviewUrls,
+                    trailerPreviewAudioUrls = stableTrailerPreviewAudioUrls,
+                    useLandscapePosters = useLandscapePosters,
+                    alwaysShowLandscapeClearlogo = alwaysShowLandscapeClearlogo,
+                    showLabels = uiState.posterLabelsEnabled,
+                    posterCardCornerRadius = posterCardCornerRadius,
+                    focusedPosterBackdropTrailerMuted = uiState.focusedPosterBackdropTrailerMuted,
+                    effectiveExpandEnabled = effectiveExpandEnabled,
+                    effectiveAutoplayEnabled = effectiveAutoplayEnabled,
+                    trailerPlaybackTarget = trailerPlaybackTarget,
+                    expandedCatalogFocusKey = expandedCatalogFocusKey,
+                    expandedTrailerPreviewUrl = stableExpandedTrailerPreviewUrl,
+                    expandedTrailerPreviewAudioUrl = stableExpandedTrailerPreviewAudioUrl,
+                    portraitCatalogCardWidth = portraitCatalogCardWidth,
+                    portraitCatalogCardHeight = portraitCatalogCardHeight,
+                    landscapeCatalogCardWidth = landscapeCatalogCardWidth,
+                    landscapeCatalogCardHeight = landscapeCatalogCardHeight,
+                    continueWatchingCardWidth = continueWatchingCardWidth,
+                    continueWatchingCardHeight = continueWatchingCardHeight,
+                    blurUnwatchedEpisodes = uiState.blurUnwatchedEpisodes,
+                    useEpisodeThumbnails = uiState.useEpisodeThumbnailsInCw,
+                    continueWatchingCardStyle = continueWatchingStyle,
+                    continueWatchingCornerRadius = uiState.posterCardCornerRadiusDp.dp,
+                    pendingRowFocusKey = pendingRowFocusKey,
+                    pendingRowFocusIndex = pendingRowFocusIndex,
+                    pendingRowFocusNonce = pendingRowFocusNonce,
+                    onPendingRowFocusCleared = onPendingRowFocusClearedLambda,
+                    onActiveRowKeyChange = onActiveRowKeyChangeLambda,
+                    onActiveItemIndexChange = onActiveItemIndexChangeLambda,
+                    lastHeroNavigationAtMs = lastHeroNavigationAtMs,
+                    onLastHeroNavigationAtMsChange = onLastHeroNavigationAtMsChangeLambda,
+                    onHeroFocusSettleDelayChange = onHeroFocusSettleDelayChangeLambda,
+                    lastFocusedContinueWatchingIndex = lastFocusedContinueWatchingIndex,
+                    onLastFocusedContinueWatchingIndexChange = onLastFocusedContinueWatchingIndexChangeLambda,
+                    focusedCatalogSelection = focusedCatalogSelection,
+                    onFocusedCatalogSelectionChange = onFocusedCatalogSelectionChangeLambda,
+                    focusedHeroMediaNonce = focusedHeroMediaNonce,
+                    onFocusedHeroMediaNonceChange = onFocusedHeroMediaNonceChangeLambda,
+                    onExpansionInteractionNonceChange = onExpansionInteractionNonceChangeLambda,
+                    blockLeftOnFirstExpandedItem = blockLeftOnFirstExpandedItem,
+                    isVerticalRowsScrollingState = isVerticalRowsScrollingState,
+                    modifier = rowsModifier
+                )
+            }
     }
 
     val selectedOptionsItem = optionsItem.value

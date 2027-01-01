@@ -85,6 +85,11 @@ val devProperties = Properties().apply {
 val enableDoviNative = parseBooleanProperty(
     resolveProperty(devProperties, localProperties, "DOVI_NATIVE_ENABLED")
 )
+// The bridge ships prebuilt (see app/src/main/jniLibs/README.md) so the app builds without an NDK.
+// Set DOVI_BUILD_FROM_SOURCE=true to compile src/main/cpp instead.
+val doviUsePrebuilt = !parseBooleanProperty(
+    resolveProperty(devProperties, localProperties, "DOVI_BUILD_FROM_SOURCE")
+)
 val doviExtractorHookReady = parseBooleanProperty(
     resolveProperty(devProperties, localProperties, "DOVI_EXTRACTOR_HOOK_READY")
 )
@@ -113,6 +118,8 @@ fun truthy(value: String?): Boolean {
         value.equals("yes", ignoreCase = true)
 }
 
+// Chromecast with Google TV 4K runs a 32-bit userspace; add ABIs with -PnuvioAbis=armeabi-v7a,arm64-v8a
+val targetAbis = (providers.gradleProperty("nuvioAbis").orNull ?: "armeabi-v7a").split(',').map(String::trim)
 val buildingAppBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
 val prCi = providers.gradleProperty("prCi").orNull.toBoolean()
 val useDebugReleaseSigning = prCi || env("CI_USE_DEBUG_SIGNING").equals("true", ignoreCase = true)
@@ -134,14 +141,15 @@ android {
     namespace = "com.nuvio.tv"
     compileSdk = 36
     ndkVersion = "29.0.14206865"
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
-        applicationId = "com.nuvio.tv"
+        applicationId = "com.nuviocinema.tv"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
         versionCode = 1091
-        versionName = "1.2.0"
+        versionName = "1.2.0-cinema.1"
 
         buildConfigField("String", "PARENTAL_GUIDE_API_URL", "\"${localProperties.getProperty("PARENTAL_GUIDE_API_URL", "")}\"")
         buildConfigField("String", "INTRODB_API_URL", "\"${localProperties.getProperty("INTRODB_API_URL", "")}\"")
@@ -159,7 +167,7 @@ android {
         buildConfigField("String", "DEVICE_LOGIN_WEB_BASE_URL", "\"${localProperties.getProperty("DEVICE_LOGIN_WEB_BASE_URL", "https://nuvio.tv/link")}\"")
         buildConfigField("boolean", "DOVI_NATIVE_ENABLED", enableDoviNative.toString())
         buildConfigField("boolean", "DOVI_EXTRACTOR_HOOK_READY", doviExtractorHookReady.toString())
-        if (enableDoviNative) {
+        if (enableDoviNative && !doviUsePrebuilt) {
             externalNativeBuild {
                 cmake {
                     arguments(
@@ -189,7 +197,7 @@ android {
         create("full") {
             dimension = "distribution"
             buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "true")
-            buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "true")
+            buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_EXTERNAL_TRAILERS_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "true")
@@ -197,7 +205,7 @@ android {
         }
         create("playstore") {
             dimension = "distribution"
-            applicationId = "com.nuvio.app"
+            applicationId = "com.nuviocinema.tv.play"
             buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "false")
@@ -207,7 +215,7 @@ android {
         }
     }
 
-    if (enableDoviNative) {
+    if (enableDoviNative && !doviUsePrebuilt) {
         externalNativeBuild {
             cmake {
                 path = file("src/main/cpp/CMakeLists.txt")
@@ -304,8 +312,8 @@ android {
         abi {
             isEnable = !buildingAppBundle && !prCi
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-            isUniversalApk = true
+            include(*targetAbis.toTypedArray())
+            isUniversalApk = false
         }
     }
 
@@ -361,6 +369,9 @@ android {
         }
     }
 
+    // Run :app:lintFullRelease explicitly; the implicit vital pass only costs memory during assemble.
+    lint { checkReleaseBuilds = false }
+
     if (prCi) {
         lint {
             baseline = file("lint-baseline.xml")
@@ -376,7 +387,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         val isPlaystore = variant.productFlavors.any { it.second == "playstore" }
-        variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "com.nuviodebug.com")
+        variant.applicationId.set(if (isPlaystore) "com.nuviocinema.tv.play.debug" else "com.nuviocinema.tv.debug")
     }
     // Only the full flavor ships the in-app updater.
     onVariants(selector().withFlavor("distribution" to "full")) { variant ->
@@ -658,4 +669,5 @@ dependencies {
 
 extra["usenetSdkDirectory"] = android.sdkDirectory.absolutePath
 extra["usenetNdkVersion"] = android.ndkVersion
+extra["usenetAbis"] = targetAbis
 apply(from = rootProject.file("native/usenet/android.gradle.kts"))

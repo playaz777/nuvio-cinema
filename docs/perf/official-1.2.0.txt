@@ -1,0 +1,28 @@
+offverify run1 TotalTime: 1852
+offverify run2 TotalTime: 1614
+offverify run3 TotalTime: 1571
+## offverify_1.pftrace
+"n","app_missed","dropped","late","any_jank","p50","p90","p99","mx"
+463,96,0,453,453,22.900000,39.100000,67.300000,116.000000
+## offverify_2.pftrace
+"n","app_missed","dropped","late","any_jank","p50","p90","p99","mx"
+470,97,0,462,462,23.000000,40.700000,65.700000,112.700000
+## offverify_3.pftrace
+"n","app_missed","dropped","late","any_jank","p50","p90","p99","mx"
+469,95,0,457,457,23.300000,38.900000,64.700000,119.000000
+           TOTAL PSS:   238482            TOTAL RSS:   304464       TOTAL SWAP PSS:      442
+Success
+      arm: [status=speed-profile] [reason=cmdline] [primary-abi]
+offaot run1 TotalTime: 904
+offaot run2 TotalTime: 829
+offaot run3 TotalTime: 855
+## offaot_1.pftrace
+"n","app_missed","dropped","late","any_jank","p50","p90","p99","mx"
+601,27,0,591,591,22.400000,38.600000,44.100000,46.700000
+## offaot_2.pftrace
+"n","app_missed","dropped","late","any_jank","p50","p90","p99","mx"
+591,35,0,586,586,22.100000,35.300000,43.500000,56.200000
+## offaot_3.pftrace
+"n","app_missed","dropped","late","any_jank","p50","p90","p99","mx"
+596,32,0,579,579,23.000000,38.700000,42.800000,49.900000
+           TOTAL PSS:   260397            TOTAL RSS:   323688       TOTAL SWAP PSS:      447

@@ -133,6 +133,12 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit
         })
+        // The player needs the memory more than a screen nobody can see.
+        appStartupScope.launch {
+            com.nuvio.tv.core.player.PlayerSessionTracker.isSessionOpen.collect { open ->
+                if (open) com.nuvio.tv.ui.cinema.CinemaArtCache.trimForBackground()
+            }
+        }
         SentryInitializer.start(this, sentrySettingsDataStore)
         PluginRuntimeHooks.onApplicationCreate(this)
         // Load locale synchronously so it's available before Activity.attachBaseContext.
@@ -143,6 +149,15 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
     }
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        when {
+            level >= TRIM_MEMORY_BACKGROUND -> com.nuvio.tv.ui.cinema.CinemaArtCache.clear()
+            level >= TRIM_MEMORY_UI_HIDDEN || level == TRIM_MEMORY_RUNNING_CRITICAL ->
+                com.nuvio.tv.ui.cinema.CinemaArtCache.trimForBackground()
+        }
+    }
+
     override fun newImageLoader(context: android.content.Context): ImageLoader {
         val imageOkHttpClient by lazy {
             val imageDispatcher = okhttp3.Dispatcher().apply {
