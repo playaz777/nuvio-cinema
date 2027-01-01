@@ -9,8 +9,8 @@ catalogues, search, history, Continue Watching, libraries, Trakt, Simkl, subtitl
 |---|---|
 | Release build | Signed release APKs build; see the releases page |
 | Tests | `ui/cinema`, `updater`, home and player unit tests run for every release |
-| App on a device | Installed on the Chromecast and signed in with the QR code. Row movement, position restore, poster expansion, badges, long press and Back checked |
-| Not checked yet | Load more, collection folders, TalkBack, playback, a real in-app update |
+| App on a device | Installed on the Chromecast and signed in with the QR code. Row movement, position restore, poster expansion, badges, long press, Back, load more and a real in-app update (cinema.6 to cinema.7) checked |
+| Not checked yet | Collection folders, TalkBack, playback |
 | Performance | Home screen measured against official 1.2.0: [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) |
 | Left for later | Playback tests, stutter when the detail, search and library pages open, TalkBack, hero parallax |
 
