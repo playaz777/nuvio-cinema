@@ -1,3 +1,15 @@
+# Nuvio Cinema (unofficial)
+
+An unofficial, independent fork of [NuvioTV](https://github.com/NuvioMedia/NuvioTV) 1.2.0, tuned for the Chromecast with Google TV 4K. It is not made, endorsed or supported by the Nuvio team. Please don't report problems with this app to them.
+
+- **Downloads:** [this repository's releases](https://github.com/playaz777/nuvio-cinema/releases)
+- **Changes from upstream:** new home rows, refresh-rate matching on by default, its own package name (`com.nuviocinema.tv`) and its own update feed. See [docs/HANDOFF.md](docs/HANDOFF.md).
+- **Licence:** GPL-3.0, the same as upstream. See [LICENSE](LICENSE).
+
+The original NuvioTV README follows.
+
+---
+
 <div align="center">
 
   <img src="assets/brand/app_logo_wordmark.png" alt="Nuvio" width="300" />
