@@ -1140,33 +1140,34 @@ internal class ParallelRangeDataSource(
         val activeSession = session ?: return
 
         enforceSessionCap(activeSession, protectIndex = chunkIndex, poolCap = maxPoolSize)
-        activeSession.futures.computeIfAbsent(chunkIndex) {
-            val future = CompletableFuture<DownloadedChunk>()
-            activeSession.touch(chunkIndex)
-            Log.d(TAG, "Scheduling chunk $chunkIndex")
-            sharedExecutor.execute {
-                try {
-                    if (!future.isCancelled && !activeSession.abandoned.get()) {
-                        val result = downloadChunk(activeSession, chunkIndex, future)
-                        if (!future.complete(result)) {
-                            releaseBuffer(result.buffer)
-                        }
-                    } else if (future.isCancelled) {
-
-                    } else {
-                        future.completeExceptionally(IOException("Session abandoned"))
+        if (activeSession.futures.containsKey(chunkIndex)) return
+        val future = CompletableFuture<DownloadedChunk>()
+        activeSession.touch(chunkIndex)
+        // Start the download only once the future is in the map. A download that finishes earlier is
+        // invisible to a concurrent teardown, which then drops the chunk without freeing its memory.
+        if (activeSession.futures.putIfAbsent(chunkIndex, future) != null) return
+        Log.d(TAG, "Scheduling chunk $chunkIndex")
+        sharedExecutor.execute {
+            try {
+                if (!future.isCancelled && !activeSession.abandoned.get()) {
+                    val result = downloadChunk(activeSession, chunkIndex, future)
+                    if (!future.complete(result)) {
+                        releaseBuffer(result.buffer)
                     }
-                } catch (e: Exception) {
-                    future.completeExceptionally(e)
-                } catch (e: OutOfMemoryError) {
+                } else if (future.isCancelled) {
 
-                    drainIdleBuffers(activeSession.chunkSize)
-                    future.completeExceptionally(
-                        IOException("Native chunk buffer allocation failed (out of memory)", e)
-                    )
+                } else {
+                    future.completeExceptionally(IOException("Session abandoned"))
                 }
+            } catch (e: Exception) {
+                future.completeExceptionally(e)
+            } catch (e: OutOfMemoryError) {
+
+                drainIdleBuffers(activeSession.chunkSize)
+                future.completeExceptionally(
+                    IOException("Native chunk buffer allocation failed (out of memory)", e)
+                )
             }
-            future
         }
     }
 

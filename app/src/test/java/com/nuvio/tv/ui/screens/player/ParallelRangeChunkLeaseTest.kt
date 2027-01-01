@@ -27,6 +27,7 @@ import java.nio.ByteBuffer
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -367,6 +368,39 @@ class ParallelRangeChunkLeaseTest {
         }
         assertEquals("bytes read from freed or reused chunk memory, ${reader.stats()}", 0, reader.mismatches)
         assertEquals(file.size.toLong(), reader.position)
+        assertAllMemoryReturned()
+    }
+
+    // The download finishes before the caller that scheduled it gets control back, and a teardown
+    // starts in that window. Under load the thread scheduler produces the same order by itself.
+    @Test
+    fun `chunk finished while it is still being scheduled is freed by a teardown`() {
+        serve()
+        val lazyExecutor = ParallelRangeDataSource::class.java.getDeclaredField("sharedExecutor\$delegate")
+            .apply { isAccessible = true }.get(null)
+        (lazyExecutor as Lazy<*>).value
+        val value = lazyExecutor.javaClass.getDeclaredField("_value").apply { isAccessible = true }
+        val real = value.get(lazyExecutor) as ExecutorService
+        val first = AtomicBoolean(true)
+        var teardown: Thread? = null
+        value.set(lazyExecutor, object : ExecutorService by real {
+            override fun execute(command: Runnable) {
+                if (!first.compareAndSet(true, false)) return real.execute(command)
+                real.submit(command).get(10, TimeUnit.SECONDS)
+                teardown = Thread { teardownSessions() }.apply { start() }
+                teardown!!.join(300)
+            }
+        })
+        try {
+            val reader = Reader(source())
+            reader.readTo(3 * CHUNK)
+            reader.close()
+            assertEquals(0, reader.mismatches)
+            assertEquals(3 * CHUNK, reader.position)
+        } finally {
+            value.set(lazyExecutor, real)
+        }
+        teardown!!.join(5_000)
         assertAllMemoryReturned()
     }
 
