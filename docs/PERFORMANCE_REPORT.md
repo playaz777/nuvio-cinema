@@ -89,7 +89,7 @@ Two 2160p HEVC files, read from SurfaceFlinger's record of the video layer durin
 | Sample | 973 frames in 16.2 s | 721 frames in 30.6 s, about 735 expected |
 | Late frames | none | 14 gaps of two frame periods |
 
-An earlier 26.9 s sample of the 23.976 fps file had 13 such gaps. The buffer held 34 to 39 s of video, so the network is an unlikely cause. The cause is not known.
+An earlier 26.9 s sample of the 23.976 fps file had 13 such gaps. The buffer held 34 to 39 s of video, so the network is an unlikely cause. The skips follow the frame count: almost all of about 180 logged ones fall on the same two of every six frames. That points to when the player hands frames over (up to 50 ms early, which is 1.2 refreshes at 23.976 Hz), not to decoding or the network. cinema.8 lowers that limit to 40 ms. Whether it removes the skips has not been measured yet.
 
 ## Tried and removed
 
@@ -97,7 +97,7 @@ Finished frames often wait one extra refresh in the queue while the home rows mo
 
 ## Not done
 
-- Playback: sound sync, HDR and recovery from errors have not been tested, and the gaps at 23.976 fps are unexplained.
+- Playback: sound sync, HDR and recovery from errors have not been tested, and the change for the gaps at 23.976 fps (cinema.8) has not been checked on the device.
 - Opening the detail, search and library pages still drops frames. In one run each, the longest frame was 146 to 232 ms. Part of that is shaders compiling the first time a page is opened after an install.
 - Screen reader text has not been checked with TalkBack.
 

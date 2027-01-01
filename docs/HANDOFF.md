@@ -12,7 +12,7 @@ catalogues, search, history, Continue Watching, libraries, Trakt, Simkl, subtitl
 | App on a device | Installed on the Chromecast and signed in with the QR code. Row movement, position restore, poster expansion, badges, long press, Back, load more and a real in-app update (cinema.6 to cinema.7) checked |
 | Not checked yet | Collection folders, TalkBack, sound sync, HDR |
 | Performance | Home screen measured against official 1.2.0: [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) |
-| Left for later | Late frames in 23.976 fps video (see the report), stutter when the detail, search and library pages open, TalkBack, hero parallax |
+| Left for later | Checking on the Chromecast that cinema.8 stops the skipped frames in 23.976 fps video (built, not published; see the report), stutter when the detail, search and library pages open, TalkBack, hero parallax |
 
 ## What was changed
 - `app/src/main/java/com/nuvio/tv/ui/cinema/`: new home rows, drawn with RenderNodes inside one Compose node.
