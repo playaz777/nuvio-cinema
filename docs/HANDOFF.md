@@ -7,11 +7,12 @@ catalogues, search, history, Continue Watching, libraries, Trakt, Simkl, subtitl
 ## Where it stands
 | Item | State |
 |---|---|
-| Kotlin code, including the new home rows | Compiles |
-| R8 release build | Not finished; stopped during `minifyFullReleaseWithR8`. No APK exists |
-| `ui/cinema` unit tests (`SpringTest`, `CinemaSceneTest`) | Written, never run |
-| App on a device, sign-in, new home rows, playback | Never tested |
-| Performance of this fork | Never measured. The Canvas result is from a small test scene, not this app |
+| Release build | Signed release APKs build; see the releases page |
+| Tests | `ui/cinema`, `updater`, home and player unit tests run for every release |
+| App on a device | Installed on the Chromecast and signed in with the QR code. Row movement, position restore, poster expansion, badges, long press and Back checked |
+| Not checked yet | Load more, collection folders, TalkBack, playback, a real in-app update |
+| Performance | Home screen measured against official 1.2.0: [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) |
+| Next to optimise | Frame duration once optimized (queued frames), then input delay, which has not been measured |
 
 ## What was changed
 - `app/src/main/java/com/nuvio/tv/ui/cinema/`: new home rows, drawn with RenderNodes inside one Compose node.
@@ -23,7 +24,7 @@ catalogues, search, history, Continue Watching, libraries, Trakt, Simkl, subtitl
 - `NuvioApplication.kt`: trims the artwork cache on memory pressure and when the player opens.
 - `PlayerSettingsDataStore.kt`: refresh-rate matching defaults to `START_STOP` (upstream: off).
 - `baseline-prof.txt`: rules for `ui/cinema`. `renderbench/`: the renderer comparison app.
-- `app/build.gradle.kts`: package `com.nuviocinema.tv`, armeabi-v7a by default, in-app updates off, prebuilt
+- `app/build.gradle.kts`: package `com.nuviocinema.tv`, armeabi-v7a by default, in-app updates from this repository only, prebuilt
   `libdovi_bridge.so` (source noted in `app/src/main/jniLibs/README.md`).
 
 ## Setup

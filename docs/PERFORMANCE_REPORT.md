@@ -1,0 +1,68 @@
+# Performance report
+
+Only measured results are listed as results. Targets are listed separately at the end.
+
+## Home screen movement, 1 January 2027
+
+Nuvio Cinema 1.2.0-cinema.2 against official NuvioTV 1.2.0. Three runs per cell, shown in the order they ran.
+
+**Device:** Chromecast with Google TV (4K), Android 14, output 3840x2160 at 59.94 Hz, app interface drawn at 1920x1080. Both apps used the same signed-in account and the same start screen.
+
+| | Official 1.2.0 | Cinema.2 |
+|---|---|---|
+| **As installed** (compile state `verify`) | | |
+| Missed frames, normal | 31.6 / 26.7 / 26.2% | 9.9 / 7.9 / 7.4% |
+| Missed frames, fast | 63.8 / 62.3 / 61.5% | 7.4 / 5.2 / 6.7% |
+| Frames drawn, normal | 412 / 427 / 435 | 696 / 687 / 685 |
+| Frames drawn, fast | 163 / 175 / 174 | 404 / 401 / 387 |
+| Median frame duration, normal | 29.7 / 27.7 / 26.0 ms | 23.2 / 22.7 / 22.8 ms |
+| Median frame duration, fast | 38.3 / 41.3 / 39.5 ms | 23.1 / 23.0 / 23.0 ms |
+| Cold start, before normal | 1849 / 1924 / 1808 ms | 1665 / 2169 / 1765 ms |
+| Cold start, before fast | 1604 / 1754 / 1594 ms | 1668 / 1581 / 1777 ms |
+| Memory (PSS), normal / fast, one reading each | 259 / 198 MB | 256 / 210 MB |
+| **Optimized** (compile state `speed-profile`) | | |
+| Missed frames, normal | 9.6 / 8.4 / 7.7% | 1.3 / 0.5 / 0.4% |
+| Missed frames, fast | 9.9 / 10.6 / 11.2% | 1.5 / 1.9 / 1.7% |
+| Frames drawn, normal | 594 / 560 / 582 | 773 / 761 / 763 |
+| Frames drawn, fast | 372 / 376 / 375 | 409 / 416 / 414 |
+| Median frame duration, normal | 31.8 / 26.2 / 24.6 ms | 37.9 / 23.9 / 38.2 ms |
+| Median frame duration, fast | 28.7 / 26.1 / 26.3 ms | 37.8 / 36.0 / 39.4 ms |
+| Cold start, before normal | 1256 / 694 / 679 ms | 1545 / 728 / 700 ms |
+| Cold start, before fast | 682 / 674 / 972 ms | 737 / 682 / 1364 ms |
+| Memory (PSS), normal / fast, one reading each | 290 / 223 MB | 264 / 209 MB |
+
+### Where official is equal or better
+
+- Cold start: no clear difference as installed. Optimized, official was equal or slightly quicker in every run position.
+- Median frame duration once optimized: lower in official in five of six run positions. Most of the Cinema frames examined were marked "Buffer Stuffing", meaning finished frames wait in a queue, which may add input delay. Input delay was not measured.
+- Memory: official was lower in the as-installed fast set, Cinema in the other three. These are single readings.
+
+### Method
+
+- A missed frame is one Android's FrameTimeline marks "App Deadline Missed", divided by the frames the app drew. It is not a share of all screen refreshes.
+- Normal movement is `scripts/perf/bench.sh`. Fast movement is 70 single presses at about 14 a second, then bursts that imitate a held button.
+- Before each run the app was force-stopped and relaunched, then left for 9 seconds before a perfetto trace. Cold start is `TotalTime` from `am start -W`.
+- "Optimized" means `cmd package compile -m speed-profile -f <package>`.
+- Order: official as installed, Cinema as installed, official optimized, Cinema optimized. Normal before fast each time.
+
+### Limits
+
+- The order was fixed, so Cinema always ran after official in the same compile state.
+- Artwork caches were warm. Cinema had been used more that day; official was installed 5 minutes before its first run.
+- The coverage of each app's compile profile was not compared.
+- The apps draw different home rows, so this compares the apps, not identical drawing work.
+- Whether the TV panel was on was not recorded.
+- One device, home screen only. Playback, search, details screens and other devices were not tested.
+
+The notes from the test are in [perf/2027-01-01-cinema2-vs-official.txt](perf/2027-01-01-cinema2-vs-official.txt).
+
+## Targets
+
+| Target | Status on this device |
+|---|---|
+| Under 1% missed frames | Met in 2 of 3 optimized normal runs. Not met in fast movement or as installed |
+| Cold start under 2 s | Met in 11 of 12 runs (one as-installed run took 2.17 s) |
+| Idle memory under 150 MB | Not verified: readings were taken after movement, at 209-264 MB |
+| Input response under 50 ms | Not measured |
+| Cached navigation under 100 ms | Not measured |
+| Minimal dropped video frames | Not measured |

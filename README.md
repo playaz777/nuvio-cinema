@@ -8,6 +8,29 @@ An unofficial, independent fork of [NuvioTV](https://github.com/NuvioMedia/Nuvio
 - **Changes from upstream:** new home rows, refresh-rate matching on by default, its own package name (`com.nuviocinema.tv`) and its own update feed. See [docs/HANDOFF.md](docs/HANDOFF.md).
 - **Licence:** GPL-3.0, the same as upstream. See [LICENSE](LICENSE).
 
+## How it compares to official NuvioTV 1.2.0
+
+Measured on one Chromecast with Google TV (4K) on 1 January 2027: Nuvio Cinema 1.2.0-cinema.2 against official 1.2.0, moving around the home screen, same account, 3 runs each. Ranges show the lowest and highest run.
+
+| | Official 1.2.0 | Nuvio Cinema |
+|---|---|---|
+| **Just installed** | | |
+| Missed frames, normal movement | 26.2–31.6% | **7.4–9.9%** |
+| Missed frames, fast movement | 61.5–63.8% | **5.2–7.4%** |
+| Cold start | 1.59–1.92 s | 1.58–2.17 s |
+| **After Android has optimized the app** | | |
+| Missed frames, normal movement | 7.7–9.6% | **0.4–1.3%** |
+| Missed frames, fast movement | 9.9–11.2% | **1.5–1.9%** |
+| Cold start | 0.67–1.26 s | 0.68–1.55 s |
+| Median frame duration, normal movement (lower is better) | 24.6–31.8 ms | 23.9–38.2 ms |
+| Median frame duration, fast movement (lower is better) | **26.1–28.7 ms** | 36.0–39.4 ms |
+
+A missed frame is one the app finished too late, as a share of the frames it drew, not of all screen refreshes.
+
+**Where Cinema is not better:** cold start is about the same or slightly slower, memory use is mixed, and once optimized its frames usually take longer from start to display. That may add input delay, which has not been measured.
+
+**Limits:** this is a small test on one device, and Cinema always ran after official. Playback, search and details screens were not compared. See the [full report](docs/PERFORMANCE_REPORT.md) for the method and every run.
+
 The original NuvioTV README follows.
 
 ---
