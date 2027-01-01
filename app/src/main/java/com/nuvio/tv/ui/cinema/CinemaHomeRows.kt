@@ -3,6 +3,7 @@ package com.nuvio.tv.ui.cinema
 import android.content.Context
 import android.os.Build
 import android.view.KeyEvent
+import android.view.View
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -121,6 +123,7 @@ internal fun CinemaHomeRows(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val membership = LocalLibraryMembershipLookup.current.value
@@ -128,8 +131,8 @@ internal fun CinemaHomeRows(
     val accent = NuvioTheme.colors.TextPrimary.toArgb()
     val latestHost = rememberUpdatedState(host)
 
-    val controller = remember(style.cornerRadius, style.showLabels, density, cardColor, accent) {
-        CinemaRowsController(context, scope, density, style, cardColor, accent) { latestHost.value }
+    val controller = remember(view, style.cornerRadius, style.showLabels, density, cardColor, accent) {
+        CinemaRowsController(context, view, scope, density, style, cardColor, accent) { latestHost.value }
     }
     DisposableEffect(controller) { onDispose { controller.release() } }
 
@@ -199,6 +202,7 @@ internal fun CinemaHomeRows(
 @RequiresApi(Build.VERSION_CODES.Q)
 private class CinemaRowsController(
     context: Context,
+    view: View,
     scope: kotlinx.coroutines.CoroutineScope,
     density: Density,
     style: CinemaRowsStyle,
@@ -225,6 +229,9 @@ private class CinemaRowsController(
         expandedArt = ::expandedArt,
         wake = ::wake
     )
+    private val queue = FrameQueueRecovery()
+    private val probe =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) FrameLatchProbe(view, queue::onLatched) else null
     private var source: List<HeroCarouselRow> = emptyList()
     private val requestedTotals = HashMap<String, Int>()
     private val requestedCatalogs = HashSet<String>()
@@ -244,9 +251,16 @@ private class CinemaRowsController(
         while (true) {
             wakeups.receive()
             var moving = true
+            queue.onMotionStart()
             while (moving) withFrameNanos { now ->
+                if (probe != null && queue.shouldHold()) {
+                    renderer.hold(now)
+                    return@withFrameNanos
+                }
                 moving = renderer.step(now)
                 frame.longValue = now
+                val token = if (probe != null && moving) queue.probe() else -1
+                if (token >= 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) probe?.attach(token, now)
             }
         }
     }
