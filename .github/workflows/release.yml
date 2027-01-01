@@ -1,12 +1,11 @@
 name: Release
 
-# Pushing a tag such as v1.2.0-cinema.3 tests, builds, signs and publishes that version.
+# A push to the release branch tests, builds, signs, tags and publishes the version in app/build.gradle.kts.
 # Needs one repository secret, NUVIO_SIGNING: base64 of a .tar.gz holding release.jks and signing.properties.
 on:
   push:
-    tags: ["v*-cinema.*"]
-    # A push to this branch is a trial run: everything except publishing.
-    branches: ["release-check"]
+    # release-check is a trial run: everything except publishing.
+    branches: ["release", "release-check"]
 
 permissions:
   contents: read
@@ -47,6 +46,8 @@ jobs:
 
   build:
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,11 +58,16 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Check the tag matches the app version
-        if: github.ref_type == 'tag'
+      - name: Read the version
+        id: version
         run: |
           version=$(sed -nE 's/^ *versionName = "([^"]+)"/\1/p' app/build.gradle.kts)
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+          [[ "$version" =~ ^[0-9.]+-cinema\.[0-9]+$ ]] || { echo "Unexpected version: $version"; exit 1; }
+          test -f "docs/releases/$version.md" || { echo "Add docs/releases/$version.md first"; exit 1; }
+          if [ "$GITHUB_REF_NAME" = release ] && git ls-remote --exit-code --tags origin "refs/tags/v$version"; then
+            echo "v$version is already published; raise the version first"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Unpack the signing key
         env:
@@ -83,14 +89,16 @@ jobs:
         run: ./gradlew --no-daemon --console=plain :app:assembleFullRelease
 
       - name: Check the signature
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           apk=app/build/outputs/apk/full/release/app-full-armeabi-v7a-release.apk
           signer=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | sed -nE 's/.*certificate SHA-256 digest: //p')
           test "$signer" = 41f1d0f2330cd2f89734532434e62d048661cc1e5dca853a32a44d941f64c0c4 || { echo "Signed with the wrong key: $signer"; exit 1; }
-          mkdir out && cp "$apk" "out/NuvioCinema-${GITHUB_REF_NAME#v}-armeabi-v7a.apk"
+          mkdir out && cp "$apk" "out/NuvioCinema-$VERSION-armeabi-v7a.apk"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.ref_type == 'tag'
+        if: github.ref_name == 'release'
         with:
           name: apk
           path: out/*.apk
@@ -103,7 +111,7 @@ jobs:
 
   publish:
     needs: [test, build]
-    if: github.ref_type == 'tag'
+    if: github.ref_name == 'release'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -119,7 +127,7 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
-          notes="docs/releases/${GITHUB_REF_NAME#v}.md"
-          gh release create "$GITHUB_REF_NAME" out/*.apk --repo "$GITHUB_REPOSITORY" \
-            --title "Nuvio Cinema ${GITHUB_REF_NAME#v}" --notes-file "$notes" --verify-tag --latest
+          gh release create "v$VERSION" out/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Nuvio Cinema $VERSION" --notes-file "docs/releases/$VERSION.md" --latest
