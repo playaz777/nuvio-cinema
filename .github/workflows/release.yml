@@ -5,6 +5,8 @@ name: Release
 on:
   push:
     tags: ["v*-cinema.*"]
+    # A push to this branch is a trial run: everything except publishing.
+    branches: ["release-check"]
 
 permissions:
   contents: write
@@ -27,6 +29,7 @@ jobs:
           java-version: "21"
 
       - name: Check the tag matches the app version
+        if: github.ref_type == 'tag'
         run: |
           version=$(sed -nE 's/^ *versionName = "([^"]+)"/\1/p' app/build.gradle.kts)
           test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
@@ -62,6 +65,7 @@ jobs:
           mkdir out && cp "$apk" "out/NuvioCinema-${GITHUB_REF_NAME#v}-armeabi-v7a.apk"
 
       - name: Publish
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
