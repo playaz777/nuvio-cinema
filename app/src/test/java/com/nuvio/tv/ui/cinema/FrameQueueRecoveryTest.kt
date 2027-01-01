@@ -11,7 +11,7 @@ class FrameQueueRecoveryTest {
         queued: Int,
         recovery: FrameQueueRecovery = FrameQueueRecovery(),
         drains: Boolean = true,
-        base: Float = 1.2f,
+        base: Float = 2.1f,
         lateAt: Set<Int> = emptySet()
     ): Pair<List<Int>, Int> {
         var depth = queued
@@ -79,8 +79,8 @@ class FrameQueueRecoveryTest {
         repeat(2) { recovery.probe() }
         val token = recovery.probe()
         recovery.onMotionStart()
-        recovery.onLatched(token, 3f)
-        recovery.onLatched(token, 3f)
+        recovery.onLatched(token, 3.1f)
+        recovery.onLatched(token, 3.1f)
         assertEquals(false, recovery.shouldHold())
     }
 }

@@ -83,8 +83,11 @@ internal class FrameQueueRecovery {
     }
 
     internal companion object {
-        /** A frame is normally taken at the next refresh; the callback itself adds a few milliseconds. */
-        const val QUEUED_ABOVE = 1.75f
+        /**
+         * Measured on the Chromecast with Google TV: 2.1 refreshes with an empty queue, 3.1 with one frame
+         * waiting. Where an empty queue reads higher than this, holding does not help and backs off.
+         */
+        const val QUEUED_ABOVE = 2.6f
         const val CONFIRMATIONS = 2
         const val PROBE_EVERY = 3
         const val PROBE_EVERY_WHEN_CLEAR = 10

@@ -84,6 +84,10 @@ class HomeEnrichmentRepositoryBoundaryTest {
         // The failed lookup came back as a codeless Error, so the item was never marked prefetched
         // and the focus gate let it through again.
         awaitAtLeast(metaCalls, 2)
+        // The request has started; its result is cached a moment later.
+        runCatching {
+            withTimeout(5_000) { while (itemId !in viewModel.prefetchedExternalMetaIds) delay(25) }
+        }
         assertEquals(
             "the resolved item should now be cached",
             true,
