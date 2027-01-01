@@ -252,8 +252,11 @@ private class CinemaRowsController(
     }
 
     fun submit(rows: List<HeroCarouselRow>, mapped: List<CinemaRow>, focusedIndexFor: (String) -> Int, preferred: String?) {
+        val before = focusIdentity(current())
         source = rows
         renderer.setRows(mapped, focusedIndexFor, preferred)
+        // Focus may have settled on a placeholder. Home ignores those, so it has to hear about the real card.
+        if (renderer.hasFocus && focusIdentity(current()) != before) navigation.tryEmit(Unit)
         requestedCatalogs.clear()
         requestData()
         updateDescription()
@@ -391,6 +394,13 @@ private class CinemaRowsController(
     }
 
     fun release() = renderer.release()
+}
+
+/** Which card has focus. Changes when other content takes its place, not when its details are filled in. */
+internal fun focusIdentity(focus: Pair<HeroCarouselRow, Int>?): List<String?>? {
+    val (row, index) = focus ?: return null
+    val item = row.items.list.getOrNull(index)
+    return listOf(row.key, item?.key, item?.focusKey())
 }
 
 private fun ModernCarouselItem.focusKey(): String? = when (val p = payload) {
