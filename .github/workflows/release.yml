@@ -1,0 +1,74 @@
+name: Release
+
+# Pushing a tag such as v1.2.0-cinema.3 tests, builds, signs and publishes that version.
+# Needs one repository secret, NUVIO_SIGNING: base64 of a .tar.gz holding release.jks and signing.properties.
+on:
+  push:
+    tags: ["v*-cinema.*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Check the tag matches the app version
+        run: |
+          version=$(sed -nE 's/^ *versionName = "([^"]+)"/\1/p' app/build.gradle.kts)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+
+      - name: Unpack the signing key
+        env:
+          NUVIO_SIGNING: ${{ secrets.NUVIO_SIGNING }}
+        run: |
+          test -n "$NUVIO_SIGNING" || { echo "::error::Add the NUVIO_SIGNING repository secret first"; exit 1; }
+          umask 077
+          mkdir "$RUNNER_TEMP/signing"
+          printf '%s' "$NUVIO_SIGNING" | tr -d '[:space:]' | base64 -d | tar -xz -C "$RUNNER_TEMP/signing"
+          sed -nE 's/^NUVIO_RELEASE_(KEY|STORE)_PASSWORD=//p' "$RUNNER_TEMP/signing/signing.properties" | while read -r p; do echo "::add-mask::$p"; done
+          cp "$RUNNER_TEMP/signing/signing.properties" local.properties
+          {
+            echo "sdk.dir=$ANDROID_HOME"
+            echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/signing/release.jks"
+            echo "NUVIO_UPDATE_REPOSITORY=$GITHUB_REPOSITORY"
+          } >> local.properties
+
+      - name: Test and build
+        run: |
+          ./gradlew --no-daemon --console=plain :app:testFullReleaseUnitTest \
+            --tests 'com.nuvio.tv.ui.cinema.*' --tests 'com.nuvio.tv.updater.*' \
+            --tests 'com.nuvio.tv.ui.screens.home.*' --tests 'com.nuvio.tv.ui.screens.player.*' \
+            --tests 'com.nuvio.tv.core.player.*' :app:assembleFullRelease
+
+      - name: Check the signature
+        run: |
+          apk=app/build/outputs/apk/full/release/app-full-armeabi-v7a-release.apk
+          signer=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | sed -nE 's/.*certificate SHA-256 digest: //p')
+          test "$signer" = 41f1d0f2330cd2f89734532434e62d048661cc1e5dca853a32a44d941f64c0c4 || { echo "Signed with the wrong key: $signer"; exit 1; }
+          mkdir out && cp "$apk" "out/NuvioCinema-${GITHUB_REF_NAME#v}-armeabi-v7a.apk"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="docs/releases/${GITHUB_REF_NAME#v}.md"
+          gh release create "$GITHUB_REF_NAME" out/*.apk --repo "$GITHUB_REPOSITORY" \
+            --title "Nuvio Cinema ${GITHUB_REF_NAME#v}" --notes-file "$notes" --verify-tag --latest
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/signing" local.properties
