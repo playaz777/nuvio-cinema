@@ -56,13 +56,46 @@ Nuvio Cinema 1.2.0-cinema.2 against official NuvioTV 1.2.0. Three runs per cell,
 
 The notes from the test are in [perf/2027-01-01-cinema2-vs-official.txt](perf/2027-01-01-cinema2-vs-official.txt).
 
+## Start-up, cinema.6 against cinema.5, 1 January 2027
+
+cinema.6 starts building the backend client while the application is being created. Before that, the main thread waited for it at every launch: 160 to 610 ms in the launches examined. Times are `TotalTime` from `am start -W`.
+
+| | cinema.5 | cinema.6 |
+|---|---|---|
+| As installed (`verify`) | 2552 / 2298 / 2460 / 2549 / 2193 ms | 1477 / 1420 / 1457 / 1386 / 1437 ms |
+| Optimized (`speed-profile`) | median 1107 ms over 8 | 2118 / 1009 / 999 ms |
+
+- The as-installed gain is clear, about 1 second. All cinema.5 runs came first, so part of it may be run order.
+- Optimized, there were only three cinema.6 runs, and the first came right after compiling. That does not show a clear change.
+- In an earlier alternated test of 8 optimized starts each, cinema.4 had a median of 1058 ms and official 1.2.0 had 1196 ms.
+- cinema.7 has the same start-up code as cinema.6. It was not measured again.
+
+## Button delay, 1 January 2027
+
+Time from a key press arriving in Android to the next frame on screen, medians per run, optimized. It leaves out the remote's radio and the TV panel.
+
+| | Official 1.2.0 | cinema.4 |
+|---|---|---|
+| Single presses | 59 / 58 ms | 34 / 30 ms |
+| Rapid presses | 45 / 46 ms | 45 / 32 ms |
+
+## Tried and removed
+
+Finished frames often wait one extra refresh in the queue while the home rows move. cinema.5 and cinema.6 tried to clear that by leaving out a frame. Neither lowered the share of queued frames, so the change is not in cinema.7.
+
+## Not done
+
+- Playback: dropped frames, sound sync, refresh-rate switching and HDR have not been tested.
+- Opening the detail, search and library pages still drops frames. In one run each, the longest frame was 146 to 232 ms. Part of that is shaders compiling the first time a page is opened after an install.
+- Screen reader text has not been checked with TalkBack.
+
 ## Targets
 
 | Target | Status on this device |
 |---|---|
 | Under 1% missed frames | Met in 2 of 3 optimized normal runs. Not met in fast movement or as installed |
-| Cold start under 2 s | Met in 11 of 12 runs (one as-installed run took 2.17 s) |
+| Cold start under 2 s | Met by cinema.6 in 7 of 8 runs; the first start after compiling took 2.12 s |
 | Idle memory under 150 MB | Not verified: readings were taken after movement, at 209-264 MB |
-| Input response under 50 ms | Not measured |
+| Input response under 50 ms | Met on cinema.4 in this test: medians of 30-45 ms, without the remote and TV panel |
 | Cached navigation under 100 ms | Not measured |
 | Minimal dropped video frames | Not measured |

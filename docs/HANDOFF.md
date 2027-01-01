@@ -12,7 +12,7 @@ catalogues, search, history, Continue Watching, libraries, Trakt, Simkl, subtitl
 | App on a device | Installed on the Chromecast and signed in with the QR code. Row movement, position restore, poster expansion, badges, long press and Back checked |
 | Not checked yet | Load more, collection folders, TalkBack, playback, a real in-app update |
 | Performance | Home screen measured against official 1.2.0: [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) |
-| Next to optimise | Frame duration once optimized (queued frames), then input delay, which has not been measured |
+| Left for later | Playback tests, stutter when the detail, search and library pages open, TalkBack, hero parallax |
 
 ## What was changed
 - `app/src/main/java/com/nuvio/tv/ui/cinema/`: new home rows, drawn with RenderNodes inside one Compose node.

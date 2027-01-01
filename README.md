@@ -27,9 +27,9 @@ Measured on one Chromecast with Google TV (4K) on 1 January 2027: Nuvio Cinema 1
 
 A missed frame is one the app finished too late, as a share of the frames it drew, not of all screen refreshes.
 
-**Where Cinema is not better:** cold start is about the same or slightly slower, memory use is mixed, and once optimized its frames usually take longer from start to display. That may add input delay, which has not been measured.
+**Where Cinema is not better:** cold start is about the same or slightly slower, memory use is mixed, and once optimized its frames usually take longer from start to display. In a later test of cinema.4, the delay from a button press to the next frame was still no longer than official's (30–45 ms against 45–59 ms).
 
-**Limits:** this is a small test on one device, and Cinema always ran after official. Playback, search and details screens were not compared. See the [full report](docs/PERFORMANCE_REPORT.md) for the method and every run.
+**Limits:** this is a small test on one device, and Cinema always ran after official. Playback, search and details screens were not compared. Later versions start faster when just installed: 1.39–1.48 s for cinema.6 against 2.19–2.55 s for cinema.5. See the [full report](docs/PERFORMANCE_REPORT.md) for the method and every run.
 
 The original NuvioTV README follows.
 

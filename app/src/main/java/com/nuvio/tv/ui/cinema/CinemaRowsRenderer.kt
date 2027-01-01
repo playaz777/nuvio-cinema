@@ -326,11 +326,6 @@ internal class CinemaRowsRenderer(
         return moving
     }
 
-    /** Leaves one frame out. Motion resumes as if no time had passed, so it stays even on screen. */
-    fun hold(now: Long) {
-        if (lastFrameNanos != 0L) lastFrameNanos = now
-    }
-
     fun draw(canvas: Canvas) {
         val viewWidth = width
         if (viewWidth <= 0f) return
