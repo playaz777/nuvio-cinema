@@ -1,6 +1,5 @@
 package com.nuvio.tv.ui.navigation
 
-import com.nuvio.tv.ui.theme.NuvioMotion
 import com.nuvio.tv.ui.components.PlaybackAvailabilityProvider
 import com.nuvio.tv.ui.components.LocalPlaybackAvailability
 import com.nuvio.tv.ui.components.canStream
@@ -19,11 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -178,7 +174,7 @@ private fun PlaybackNavHost(
             if (isStreamToPlayer(from, to) && isAutoPlayNav) {
                 EnterTransition.None
             } else {
-                fadeIn(animationSpec = tween(NuvioMotion.tokens.durations.medium))
+                PageTransitions.enter
             }
         },
         exitTransition = {
@@ -190,9 +186,9 @@ private fun PlaybackNavHost(
             if (isStreamToPlayer(from, to) && isAutoPlayNav) {
                 ExitTransition.None
             } else if (isLeavingFramedHeroTrailer() || coversPreviousScreen(to)) {
-                fadeOut(animationSpec = tween(NuvioMotion.tokens.durations.medium), targetAlpha = 1f)
+                PageTransitions.covered
             } else {
-                fadeOut(animationSpec = tween(NuvioMotion.tokens.durations.medium))
+                PageTransitions.exit
             }
         },
         popEnterTransition = {
@@ -204,9 +200,9 @@ private fun PlaybackNavHost(
             if (isPlayerToStream(from, to) && isAutoPlayNav) {
                 EnterTransition.None
             } else if (coversPreviousScreen(from)) {
-                fadeIn(animationSpec = tween(NuvioMotion.tokens.durations.medium), initialAlpha = 1f)
+                PageTransitions.revealed
             } else {
-                fadeIn(animationSpec = tween(NuvioMotion.tokens.durations.medium))
+                PageTransitions.enter
             }
         },
         popExitTransition = {
@@ -218,7 +214,7 @@ private fun PlaybackNavHost(
             if (isPlayerToStream(from, to) && isAutoPlayNav) {
                 ExitTransition.None
             } else {
-                fadeOut(animationSpec = tween(NuvioMotion.tokens.durations.medium))
+                PageTransitions.exit
             }
         }
     ) {

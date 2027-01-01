@@ -388,7 +388,7 @@ private class CinemaRowsController(
 
     private fun updateDescription() {
         val (row, index) = current() ?: return
-        description.value = row.items.list.getOrNull(index)?.title.orEmpty()
+        description.value = cardDescription(row, index)
     }
 
     private fun expandedArt(rowKey: String, index: Int): ExpandedArt? {
@@ -408,6 +408,18 @@ private class CinemaRowsController(
     }
 
     fun release() = renderer.release()
+}
+
+/** What a screen reader says: the card, its details, its row and its place in it. */
+internal fun cardDescription(row: HeroCarouselRow, index: Int): String {
+    val items = row.items.list
+    val item = items.getOrNull(index)?.takeIf { it.title.isNotBlank() } ?: return row.title
+    return listOfNotNull(
+        item.title,
+        item.subtitle?.takeIf { it.isNotBlank() && it != item.title },
+        row.title.takeIf { it.isNotBlank() },
+        "${index + 1}/${items.size}"
+    ).joinToString(", ")
 }
 
 /** Which card has focus. Changes when other content takes its place, not when its details are filled in. */

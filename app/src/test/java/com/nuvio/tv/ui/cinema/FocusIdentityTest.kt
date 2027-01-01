@@ -44,4 +44,11 @@ class FocusIdentityTest {
         assertNotEquals(focusIdentity(row() to 0), focusIdentity(row(item("a", "tt1")) to 0))
         assertNull(focusIdentity(null))
     }
+
+    @Test
+    fun `a screen reader hears the card, its row and its place`() {
+        val loaded = row(item("a", "First"), item("b", "Second"))
+        assertEquals("Second, Row, 2/2", cardDescription(loaded, 1))
+        assertEquals("Row", cardDescription(row(item("row_0", "")), 0))
+    }
 }
