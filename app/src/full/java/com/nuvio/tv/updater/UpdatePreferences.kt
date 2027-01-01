@@ -81,11 +81,12 @@ class UpdatePreferences @Inject constructor(
     }
 
     /**
-     * Whether updates the user installs carry dex metadata, or go through the system installer screen instead. Off by
-     * default: an optimized install closes the app with nothing on screen for up to a minute, which reads as a crash.
+     * Whether updates the user installs carry dex metadata, or go through the system installer screen instead. On by
+     * default here (upstream: off): uncompiled installs dropped far more frames on the Chromecast. The app closes for
+     * up to a minute, so a notice is confirmed first.
      */
     val optimizeDuringInstall: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[optimizeDuringInstallKey] ?: false
+        prefs[optimizeDuringInstallKey] ?: true
     }
 
     /** Whether the user confirmed the notice before an optimized install since the setting was last turned on. */

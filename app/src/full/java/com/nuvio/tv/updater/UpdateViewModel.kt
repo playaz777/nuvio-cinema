@@ -44,7 +44,7 @@ data class UpdateUiState(
     val autoInstallSupported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
     val autoInstallNoticeEnabled: Boolean = true,
     /** Updates the user installs carry dex metadata; off sends them through the system installer screen. */
-    val optimizeDuringInstall: Boolean = false,
+    val optimizeDuringInstall: Boolean = true,
     val optimizeDuringInstallSupported: Boolean = ApkInstaller.supportsDexMetadata,
     /** Asks before the first optimized install since the setting was turned on, as the app closes with nothing on screen. */
     val showOptimizedInstallNotice: Boolean = false,
