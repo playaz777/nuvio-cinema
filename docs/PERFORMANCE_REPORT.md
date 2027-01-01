@@ -79,13 +79,25 @@ Time from a key press arriving in Android to the next frame on screen, medians p
 | Single presses | 59 / 58 ms | 34 / 30 ms |
 | Rapid presses | 45 / 46 ms | 45 / 32 ms |
 
+## Playback, cinema.7, 1 January 2027
+
+Two 2160p HEVC files, read from SurfaceFlinger's record of the video layer during normal viewing. Official 1.2.0 was not measured.
+
+| | 60 fps file | 23.976 fps file |
+|---|---|---|
+| Display refresh rate | switched from 59.94 to 60.00 Hz | switched from 59.94 to 23.976 Hz |
+| Sample | 973 frames in 16.2 s | 721 frames in 30.6 s, about 735 expected |
+| Late frames | none | 14 gaps of two frame periods |
+
+An earlier 26.9 s sample of the 23.976 fps file had 13 such gaps. The buffer held 34 to 39 s of video, so the network is an unlikely cause. The cause is not known.
+
 ## Tried and removed
 
 Finished frames often wait one extra refresh in the queue while the home rows move. cinema.5 and cinema.6 tried to clear that by leaving out a frame. Neither lowered the share of queued frames, so the change is not in cinema.7.
 
 ## Not done
 
-- Playback: dropped frames, sound sync, refresh-rate switching and HDR have not been tested.
+- Playback: sound sync, HDR and recovery from errors have not been tested, and the gaps at 23.976 fps are unexplained.
 - Opening the detail, search and library pages still drops frames. In one run each, the longest frame was 146 to 232 ms. Part of that is shaders compiling the first time a page is opened after an install.
 - Screen reader text has not been checked with TalkBack.
 
@@ -98,4 +110,4 @@ Finished frames often wait one extra refresh in the queue while the home rows mo
 | Idle memory under 150 MB | Not verified: readings were taken after movement, at 209-264 MB |
 | Input response under 50 ms | Met on cinema.4 in this test: medians of 30-45 ms, without the remote and TV panel |
 | Cached navigation under 100 ms | Not measured |
-| Minimal dropped video frames | Not measured |
+| Minimal dropped video frames | Met at 60 fps in one sample. Not met at 23.976 fps: about 2% of frames late |
